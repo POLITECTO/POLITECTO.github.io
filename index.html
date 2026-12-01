@@ -122,7 +122,7 @@ section{padding-block:64px}
 .barrio b{font-family:var(--display);color:var(--red);margin-left:6px}
 
 .bar nav a.cta{background:var(--yellow);color:var(--ink)}
-.tabsm{display:none;gap:6px;overflow-x:auto;padding-block:0 10px}
+.bar .tabsm{display:none;gap:6px;overflow-x:auto;padding-block:0 10px}
 .tabsm a{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.82rem;text-decoration:none;border:2px solid #fff;padding:4px 10px;white-space:nowrap}
 .tabsm a.cta{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
 .subhead{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:1rem;color:var(--muted);margin:30px 0 12px}
@@ -169,11 +169,11 @@ section{padding-block:64px}
 .bz-done a,.bz-done button{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;text-decoration:none;border:2px solid var(--red);color:var(--red);background:#fff;padding:8px 14px;cursor:pointer;font-size:.95rem}
 .bz-done a.main{background:var(--red);color:#fff}
 .bz-done pre{white-space:pre-wrap;background:var(--red-soft);padding:12px;font:inherit;font-size:.88rem;margin:0}
-@media (max-width:760px){.tabsm{display:flex}.cv-grid{grid-template-columns:1fr}.cv-head{grid-template-columns:1fr}.bz{grid-template-columns:1fr}.cv-item{grid-template-columns:90px 1fr}.pemp{grid-template-columns:1fr}}
+@media (max-width:760px){.bar .tabsm{display:flex}.cv-grid{grid-template-columns:1fr}.cv-head{grid-template-columns:1fr}.bz{grid-template-columns:1fr}.cv-item{grid-template-columns:90px 1fr}.pemp{grid-template-columns:1fr}}
 .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:20px}
 .post{display:grid;gap:8px;align-content:start;text-decoration:none;border:2px solid var(--red);padding:16px;background:#fff;transition:transform .15s}
 .post:hover{transform:translateY(-2px)}
-.post .net{display:flex;justify-content:space-between;align-items:center;font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
+.post .net{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;align-items:center;font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
 .post .net b{background:var(--red);color:#fff;padding:2px 8px}
 .post .net span{color:var(--muted)}
 .post h3{font-weight:800;font-size:1.05rem}
@@ -184,6 +184,16 @@ section{padding-block:64px}
 .profiles b{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:1.2rem}
 .profiles span{color:#ffdede;font-size:.9rem}
 @media (prefers-reduced-motion:reduce){.post{transition:none}}
+.comunidad{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:2px;background:var(--line);border:2px solid var(--line);margin-bottom:20px}
+.comunidad>div{background:#fff;padding:20px;display:grid;gap:8px;align-content:start;min-width:0}
+.comunidad .big{font-family:var(--display);font-weight:700;font-size:clamp(2.8rem,7vw,4rem);line-height:.95;color:var(--red);font-variant-numeric:tabular-nums}
+.comunidad .delta{font-family:var(--display);letter-spacing:.04em;color:#1f9d55;font-size:1rem}
+.comunidad .nets{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.comunidad .nets div{border-left:4px solid var(--red);padding:4px 10px}
+.comunidad .nets b{display:block;font-family:var(--display);font-size:1.6rem;line-height:1;font-variant-numeric:tabular-nums}
+.comunidad .nets span{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.comunidad svg{width:100%;height:auto;display:block}
+@media (max-width:760px){.comunidad{grid-template-columns:1fr}}
 footer{background:var(--red);color:var(--white);padding-block:36px calc(36px + env(safe-area-inset-bottom,0px))}
 footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;align-items:center}
 footer img{height:44px;width:auto}
@@ -306,6 +316,7 @@ footer small{display:block;color:#ffd5d5;max-width:60ch}
       <h2>Lo último que publiqué</h2>
       <p>Lo que hago en el territorio también lo cuento en redes. Síguelo de cerca.</p>
     </div>
+    <div class="comunidad" id="comunidad" hidden></div>
     <div class="posts" id="posts"></div>
     <div class="profiles">
       <a href="https://www.instagram.com/juand_ospinan/" target="_blank" rel="noopener"><b>Instagram</b><span data-red="Instagram">@juand_ospinan</span></a>
@@ -497,12 +508,16 @@ footer small{display:block;color:#ffd5d5;max-width:60ch}
 <!-- DATOS:FIN -->
 
 <script>
-(() => {
+(async () => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmtDate = d => d ? new Date(d+"T12:00:00").toLocaleDateString("es-CO",{day:"numeric",month:"long",year:"numeric"}) : "";
   let D = {stats:{},logros:[],barrios:[]};
   try { D = JSON.parse($("#datos").textContent); } catch(e){}
+  try {
+    const r = await fetch("datos.json?v=" + Date.now(), {cache:"no-store"});
+    if (r.ok) { const j = await r.json(); if (j && j.stats && (j.actualizado||"") >= (D.actualizado||"")) D = j; }
+  } catch(e){}
   const S = D.stats || {};
   const fijos = [
     {n:20, l:"años viviendo en el Park Way", s:"Teusaquillo es mi casa"},
@@ -580,8 +595,25 @@ footer small{display:block;color:#ffd5d5;max-width:60ch}
   $("#posts").hidden = !posts.length;
 
   const R = D.redes || {};
+  const nombres = ["Instagram","TikTok","Facebook","X"];
+  const total = nombres.reduce((a,k)=>a+(+R[k]||0),0);
+  if (total){
+    const H = (D.historico||[]).filter(h=>h.total>0).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const first = H[0];
+    const crec = first && first.fecha < D.actualizado ? total - first.total : 0;
+    let svg = "";
+    if (H.length > 1){
+      const W=320, Hh=110, P=8, vals=H.map(h=>h.total), mn=Math.min(...vals), mx=Math.max(...vals), sp=(mx-mn)||1;
+      const t0=new Date(H[0].fecha).getTime(), t1=new Date(H[H.length-1].fecha).getTime()||t0+1;
+      const xy=H.map(h=>[P+(new Date(h.fecha).getTime()-t0)/((t1-t0)||1)*(W-2*P), Hh-P-((h.total-mn)/sp)*(Hh-2*P)]);
+      const line=xy.map(q=>q.map(n=>n.toFixed(1)).join(",")).join(" ");
+      svg = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Crecimiento de seguidores"><polygon points="${P},${Hh-P} ${line} ${xy[xy.length-1][0].toFixed(1)},${Hh-P}" fill="#fde3e2"/><polyline points="${line}" fill="none" stroke="#c40606" stroke-width="3"/><circle cx="${xy[xy.length-1][0]}" cy="${xy[xy.length-1][1]}" r="5" fill="#ffc700" stroke="#c40606" stroke-width="2"/></svg><span class="s" style="font-size:.8rem;color:var(--muted)">Seguidores desde el ${esc(fmtDate(H[0].fecha))}</span>`;
+    }
+    $("#comunidad").innerHTML = `<div><span class="kicker">Comunidad en redes</span><span class="big">${total.toLocaleString("es-CO")}</span><span>personas siguen lo que hago por Teusaquillo</span>${crec>0?`<span class="delta">▲ ${crec.toLocaleString("es-CO")} nuevas desde el ${esc(fmtDate(first.fecha))}</span>`:""}<div class="nets">${nombres.filter(k=>+R[k]).map(k=>`<div><b>${(+R[k]).toLocaleString("es-CO")}</b><span>${k}</span></div>`).join("")}</div></div><div>${svg || `<span class="s" style="color:var(--muted)">La curva de crecimiento aparece con las próximas actualizaciones diarias.</span>`}</div>`;
+    $("#comunidad").hidden = false;
+  }
   document.querySelectorAll('[data-red]').forEach(el => { const n = +R[el.dataset.red]; if (n) el.textContent = n.toLocaleString("es-CO") + " seguidores"; });
-  if (R.tiktokTop) { const h = document.querySelector('#redes .head p'); if (h) h.textContent = `Lo que hago en el territorio también lo cuento en redes: más de ${((R.Instagram||0)+(R.TikTok||0)+(R.Facebook||0)).toLocaleString("es-CO")} personas me siguen y mi video más visto en TikTok supera las ${R.tiktokTop.toLocaleString("es-CO")} reproducciones.`; }
+  if (R.tiktokTop) { const h = document.querySelector('#redes .head p'); if (h) h.textContent = `Lo que hago en el territorio también lo cuento en redes: más de ${((R.Instagram||0)+(R.TikTok||0)+(R.Facebook||0)+(R.X||0)).toLocaleString("es-CO")} personas me siguen y mi video más visto en TikTok supera las ${R.tiktokTop.toLocaleString("es-CO")} reproducciones.`; }
 
   const b = (D.barrios||[]).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
   $("#barriosSec").hidden = !b.length;
